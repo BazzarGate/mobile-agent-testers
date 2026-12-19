@@ -1,6 +1,7 @@
 """scripts/codex_agent.py and the codex:<model> choice, offline: a stand-in `codex` prints scripted events."""
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -300,20 +301,17 @@ class ModelInput(unittest.TestCase):
         self.assertEqual(ANDROID.count("claude -p"), 1)
         self.assertEqual(ANDROID.count("agent_run \""), 2)
 
-    def test_ios_refuses_codex_for_now(self):
-        text = (ROOT / "scripts/ios/run_agent.sh").read_text(encoding="utf-8")
-        guard = text.index('if [ "$AGENT_CLI" != claude ]; then')   # Codex and OpenCode alike
-        self.assertLess(guard, text.index("claude -p"))
-
-    def test_web_gives_both_clis_the_same_allowed_list(self):
-        web = (ROOT / "scripts/web/run_agent.sh").read_text(encoding="utf-8")
-        self.assertEqual(web.count('--allowedTools "$ALLOWED"'), 1)
-        self.assertEqual(web.count('--allowed "$ALLOWED"'), 1)
-        self.assertEqual(web.count("claude -p"), 1)
+    def test_ios_and_web_give_both_clis_the_same_allowed_list(self):
+        for platform in ("ios", "web"):
+            text = (ROOT / f"scripts/{platform}/run_agent.sh").read_text(encoding="utf-8")
+            self.assertEqual(text.count('--allowedTools "$ALLOWED"'), 1, platform)
+            self.assertEqual(text.count('--allowed "$ALLOWED"'), 1, platform)
+            self.assertEqual(text.count("claude -p"), 1, platform)
+            self.assertIn('python3 scripts/codex_agent.py --model "${CODEX_MODEL:-}" --max-turns 400', text)
 
 
-class WebRun(unittest.TestCase):
-    """scripts/web/run_agent.sh with model codex:<model>: a stand-in browser and a stand-in codex."""
+class WebAndIosRun(unittest.TestCase):
+    """scripts/{web,ios}/run_agent.sh with model codex:<model>: stand-in browser or simulator, stand-in codex."""
 
     def test_web_runs_codex_with_its_tools_by_full_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -362,12 +360,59 @@ class WebRun(unittest.TestCase):
             result = json.loads((work / "results/agent-output.json").read_text())
             self.assertEqual((result["agent"], result["subtype"]), ("codex", "success"))
 
+    def test_ios_runs_codex_with_its_tools_by_full_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            work, bin_dir = tmp / "work", tmp / "bin"
+            bin_dir.mkdir()
+            for rel in ("scripts/llm_env.sh", "scripts/ios/run_agent.sh", "scripts/codex_agent.py",
+                        "scripts/agent_status.py", "scripts/ios/gesture.sh", "scripts/ios/screen.py",
+                        "scripts/ios/type.py", "SYSTEM_PROMPT.md"):
+                (work / rel).parent.mkdir(parents=True, exist_ok=True)
+                (work / rel).write_bytes((ROOT / rel).read_bytes())
+            (work / "app/Demo.app").mkdir(parents=True)
+            with open(work / "app/Demo.app/Info.plist", "wb") as f:   # the runner reads the bundle id from it
+                plistlib.dump({"CFBundleIdentifier": "com.example.demo"}, f)
+            # the simulator is faked (xcrun, the warm-up capture, the 8 s wait), the rest is real
+            for name, body in (("xcrun", "exit 0\n"), ("sleep", "exit 0\n"),
+                               ("python3", 'if [ "${1:-}" = scripts/ios/screen.py ]; then exit 0; fi\n'
+                                           f'exec "{sys.executable}" "$@"\n')):
+                (bin_dir / name).write_text("#!/usr/bin/env bash\n" + body)
+                (bin_dir / name).chmod(0o755)
+            (bin_dir / "codex").write_text(FAKE_CODEX)
+            (bin_dir / "codex").chmod(0o755)
+            (tmp / "scenario").write_text(FINISHED)
+            clean = {k: v for k, v in os.environ.items()
+                     if not k.startswith(("OPENAI_", "CODEX_", "ANTHROPIC_", "CLAUDE_", "LLM_", "GITHUB_", "AGENT_"))
+                     and k != "MODEL"}
+            env = {**clean, "PATH": f"{bin_dir}:{os.environ['PATH']}", "FAKE_DIR": str(tmp),
+                   "MODEL": "codex:gpt-test", "OPENAI_API_KEY": "sk-ios", "UDID": "SIM-1", "APP_ID": "com.example.demo",
+                   "PERSONA": "anna", "BRIEF": "AGENT_BRIEF.md", "DEVICE": "iPhone 16", "LOCALE": "en-GB",
+                   "GEO": "51.5,-0.1", "BLOCK_HOSTS": "", "RUNNER_TEMP": str(tmp)}
+            out = subprocess.run(["bash", "scripts/ios/run_agent.sh"], cwd=work, env=env,
+                                 capture_output=True, text=True, timeout=120)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertIn("anna: finished (3 turns)", out.stdout)
+            seen = json.loads((tmp / "seen.json").read_text())
+            root = work.resolve()
+            rules = seen["files"][os.path.join("rules", "agent.rules")]
+            for line in (f'["bash", "{root}/scripts/ios/gesture.sh"]', f'["python3", "{root}/scripts/ios/screen.py"]',
+                         f'["python3", "{root}/scripts/ios/type.py"]'):
+                self.assertIn(f"prefix_rule(pattern={line}, decision=\"allow\")", rules)
+            self.assertNotIn('"sleep"', rules)
+            self.assertEqual(seen["argv"][seen["argv"].index("--cd") + 1], str(root / "results"))
+            self.assertIn("PLATFORM=ios APP_ID=com.example.demo", seen["argv"][-1])
+            self.assertEqual(seen["env"]["CODEX_API_KEY"], "sk-ios")
+            self.assertEqual(seen["env"].get("UDID"), "SIM-1")   # the tools find the simulator
+            result = json.loads((work / "results/agent-output.json").read_text())
+            self.assertEqual((result["agent"], result["subtype"]), ("codex", "success"))
+
     def test_workflow_installs_codex_only_when_chosen(self):
         wf = (ROOT / ".github/workflows/agent-testers.yml").read_text(encoding="utf-8")
         self.assertIn("if: startsWith(inputs.model, 'codex')", wf)
         self.assertRegex(wf, r"npm install -g --silent @openai/codex@\d+\.\d+\.\d+")
-        self.assertEqual(wf.count("if: startsWith(inputs.model, 'codex')"), 2)   # Android and web
-        self.assertEqual(wf.count("OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') &&"), 2)
+        self.assertEqual(wf.count("if: startsWith(inputs.model, 'codex')"), 3)   # Android, iOS and web
+        self.assertEqual(wf.count("OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') &&"), 3)
 
 
 class Repair(unittest.TestCase):

@@ -440,7 +440,7 @@ class ModelInput(unittest.TestCase):
         self.assertIn('[ "${AGENT_CLI:-claude}" = claude ]; then', ANDROID)   # no Haiku step but on Claude Code
 
     def test_ios_and_web_refuse_opencode_for_now(self):
-        for platform, guard in (("ios", '"$AGENT_CLI" != claude'), ("web", '"$AGENT_CLI" = opencode')):
+        for platform, guard in (("ios", '"$AGENT_CLI" = opencode'), ("web", '"$AGENT_CLI" = opencode')):
             text = (ROOT / f"scripts/{platform}/run_agent.sh").read_text(encoding="utf-8")
             self.assertLess(text.index(f"if [ {guard} ]; then"), text.index("claude -p"), platform)
 

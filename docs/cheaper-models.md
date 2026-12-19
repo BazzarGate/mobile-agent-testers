@@ -42,11 +42,11 @@ With `llm_base_url` set, [scripts/llm_env.sh](../scripts/llm_env.sh) sends every
 
 Then open that persona's screenshots and report. Did it see the screen? Did it get past the onboarding? Are the findings real? Claude Code is built and tested with Claude models, and OpenRouter's own guide warns that other models may not work as well: one may stop early, loop, or fail a tool call. That is a limit of the model, not of your setup.
 
-## Codex CLI instead of Claude Code (Android and web)
+## Codex CLI instead of Claude Code
 
-With `-f model=codex:<model>` the Android and web testers run on [Codex CLI](https://github.com/openai/codex) and an OpenAI model instead of Claude Code. Plain `-f model=codex` uses Codex's default model. iOS stays on Claude Code for now and stops with an error if you pick Codex.
+With `-f model=codex:<model>` the Android, iOS and web testers run on [Codex CLI](https://github.com/openai/codex) and an OpenAI model instead of Claude Code. Plain `-f model=codex` uses Codex's default model.
 
-1. Add your OpenAI API key as the `OPENAI_API_KEY` secret: `gh secret set OPENAI_API_KEY`. The workflow gives it only to the Android and web agent steps, and only when the model starts with `codex`. [scripts/codex_agent.py](../scripts/codex_agent.py) then hands it to the Codex process alone, as `CODEX_API_KEY`.
+1. Add your OpenAI API key as the `OPENAI_API_KEY` secret: `gh secret set OPENAI_API_KEY`. The workflow gives it only to the agent steps, and only when the model starts with `codex`. [scripts/codex_agent.py](../scripts/codex_agent.py) then hands it to the Codex process alone, as `CODEX_API_KEY`.
 2. Run one persona first and leave `llm_base_url` empty:
 
 ```bash
@@ -56,7 +56,7 @@ gh workflow run agent-testers.yml -f model=codex:<an OpenAI model with image inp
 
 The agent gets the same mission and commands as with Claude Code. [scripts/codex_agent.py](../scripts/codex_agent.py) builds Codex's setup from the same allowed-tools list, in a throwaway `CODEX_HOME`, so no user config, AGENTS.md, plugins, MCP servers or web search are loaded:
 
-- **Allowed commands.** `adb` (Android) and the brief's own scripts run outside Codex's sandbox through execpolicy rules. On the web, `gesture.sh`, `screen.py` and `type.py` drive the browser on 127.0.0.1, which the sandbox's network would refuse. A script is allowed by its full path only. `sleep`, `ls` and `mkdir` stay inside the sandbox.
+- **Allowed commands.** `adb` (Android) and the brief's own scripts run outside Codex's sandbox through execpolicy rules. On iOS, `gesture.sh`, `screen.py` and `type.py` drive the simulator through `xcrun simctl` and AXe. On the web, they drive the browser on 127.0.0.1, which the sandbox's network would refuse. A script is allowed by its full path only. `sleep`, `ls` and `mkdir` stay inside the sandbox.
 - **Everything else** runs in Codex's `workspace-write` sandbox, started in `results/`:
   - it can write only under `results/`, not in `/tmp`;
   - it has no network;
