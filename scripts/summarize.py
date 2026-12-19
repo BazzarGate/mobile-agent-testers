@@ -13,7 +13,7 @@ actions and score of each persona) and the improvements by area and impact.
 The summary ends with one line that names the tool, and so do the draft issues and
 the Slack or Discord message. SUMMARY_CREDIT=0 removes it everywhere.
 Usage: python3 scripts/summarize.py <collected_run_dir>"""
-import json, os, re, shutil, stat, subprocess, sys
+import json, math, os, re, shutil, stat, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
@@ -88,7 +88,9 @@ def per_persona(run_dir):
 
 
 def number(x):
-    return x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    # json.loads accepts NaN/Infinity, which would print as "nan/10" or "inf actions".
+    ok = isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    return x if ok else None
 
 
 def text(x, default=""):
