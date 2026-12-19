@@ -432,6 +432,20 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("| low | layout | Dark mode | olga |", out.stdout)
         self.assertTrue(out.stdout.endswith("## Issues\n\nNo issues reported.\n"))
 
+    def test_non_finite_numbers_are_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_run(d, {"p1": '{"score": NaN, "issues": [{"title": "a", "severity": "minor"}]}',
+                          "p2": '{"score": 1e999, "actions": Infinity, "goal_reached": "yes", "issues": []}'})
+            out = subprocess.run([sys.executable, str(ROOT / "scripts/summarize.py"), d],
+                                 env=dict(os.environ, SUMMARY_GROUPING="0"), capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertNotIn("nan/10", out.stdout)
+        self.assertNotIn("inf/10", out.stdout)
+        self.assertIn("| p2 |  |  |  | yes |  |  |", out.stdout)
+        self.assertEqual(summarize.number(float("nan")), None)
+        self.assertEqual(summarize.number(float("inf")), None)
+        self.assertEqual(summarize.number(7), 7)
+
 
 if __name__ == "__main__":
     unittest.main()
