@@ -8,3 +8,6 @@ demo-app/ios/
 demo-app/.expo/
 .DS_Store
 __pycache__/
+
+# Visual Studio cache: local paths, never publish
+.vs/
