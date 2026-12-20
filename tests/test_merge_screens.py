@@ -86,6 +86,15 @@ class ClaudePass(unittest.TestCase):
         self.by = {p["key"].split("/")[0]: p for p in run["personas"]}
         self.home, self.tablet = self.by["anna"]["screens"]["02"]["group"], self.by["lucia"]["screens"]["02"]["group"]
 
+    def test_repeated_buttons_leave_room_for_distinct_controls(self):
+        nodes = [("Button", "Remove", True)] * 25 + [("Button", "Checkout", True)]
+        tester(self.root, "sam", "en-US", [tree(*nodes)], fresh=False)
+        run = dashboard.load_run(self.root)
+        screen = next(p for p in run["personas"] if p["key"].startswith("sam/"))["screens"]["01"]
+        group = screen["group"]
+        card = merge_screens.describe(run, group, run["groups"][group])
+        self.assertEqual(card.split(" | ")[-1], "*Remove; *Checkout")
+
     def test_dry_run_calls_nothing(self):
         with mock.patch.object(merge_screens.subprocess, "run") as run:
             self.assertEqual(merge_screens.main([str(self.root), "--dry-run"]), 0)

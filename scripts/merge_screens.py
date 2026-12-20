@@ -52,9 +52,14 @@ def describe(run, group_id, group):
     names = []
     for e in elements:
         name = (e["label"] or e["id"])[:40]
-        if name and name not in names:
-            names.append(("*" if e["clickable"] else "") + name)
-    return f'{group_id}: {", ".join(sorted(set(who)))} | {group["title"] or "?"} | {"; ".join(names[:25])}'
+        if not name:
+            continue
+        entry = ("*" if e["clickable"] else "") + name
+        if entry not in names:
+            names.append(entry)
+            if len(names) == 25:
+                break
+    return f'{group_id}: {", ".join(sorted(set(who)))} | {group["title"] or "?"} | {"; ".join(names)}'
 
 
 def ask_claude(cards, model):
