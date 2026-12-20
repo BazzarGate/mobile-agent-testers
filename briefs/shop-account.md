@@ -3,24 +3,29 @@
 Read AGENT_BRIEF.md first: its tools, rules and final report all apply.
 The goal changes: another run covers the guest screens, this one covers the account.
 
-The test account (phone and password) is in `briefs/test-account.private.txt`. Read it once.
-Never write the phone number or the password in the report, the findings or a file: say
-"the test phone" and "the test password". If the file is missing or the login is refused
-twice with the right details, stop and report a setup problem. Do not try other accounts.
+The test account is in `briefs/test-account.private.txt`: the phone number, a space, then the
+fixed verification code (OTP) of this test account. Read it once. No SMS has to be read.
+Never write the phone number or the code in the report, the findings or a file: say
+"the test phone" and "the test code". If the file is missing or has only one value, or the
+login is refused twice with the right details, stop and report a setup problem.
+Never enter another phone number. If the country code is already on the screen, type the
+number without it.
 
 ## Never do this
 - Never place an order, book or pay: stop before the button that confirms it. Never type
   a card number, even a made-up one.
-- Never register, request a one-time code, or reset or change the password, the phone
-  number or the e-mail. If the login asks for a code, stop there and report it.
+- Never register, or reset or change the password, the phone number or the e-mail.
+- Ask for a code only to log in with the test phone, and never tap "resend".
 - Never delete the account. Never post a review, send a form, call, or message anyone.
 - Change only what you can put back, and put it back.
 
 ## Your goal, as your persona
 Use about 60 actions instead of 30, then write the report.
-1. Reach the login. Try it empty, then once with the test phone and a wrong password.
-   Read the messages. Only once: more could lock the account.
-2. Log in with the test account. Check what changes on the main screen and the account.
+1. Reach the login by going through the onboarding with Next, not Skip: Skip can open an
+   empty login page, a known problem. Try the login empty, then with the test phone. On the
+   code screen, enter one wrong code and read the message. Only once: more could lock
+   the account.
+2. Enter the test code to log in. Check what changes on the main screen and the account.
 3. Open every account screen: profile, orders, addresses, favourites, notifications,
    wallet or points, settings, language. Open one past order if there is one.
 4. Start adding an address named "TEST", save it empty first to read the errors, then
