@@ -358,6 +358,7 @@ jobs:
           FONT_SCALE: ${{ matrix.font_scale }}
           THEME: ${{ matrix.theme }}
           INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          ANIMATIONS: ${{ startsWith(inputs.brief, 'briefs/shop-') && 'on' || '' }}
           COLOR_FILTER: ${{ matrix.color_filter }}
           NETWORK: ${{ matrix.network }}
           LOCALE: ${{ matrix.locale }}

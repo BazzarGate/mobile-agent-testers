@@ -31,7 +31,13 @@ case "$APP_ID" in ""|*[!A-Za-z0-9._-]*) echo "::error::invalid app id from the A
 adb install -r -g app.apk || adb install -r app.apk
 adb shell settings put system font_scale "${FONT_SCALE:-1.0}"
 [ "${THEME:-light}" = dark ] && adb shell cmd uimode night yes
-# High contrast text and color blindness filter. Animations are already off on every emulator (disable-animations in the workflow).
+# Animations are off on every emulator (disable-animations in the workflow). Some apps then never draw
+# what should fade in: ANIMATIONS=on turns them back on, before the app first opens, as on a real phone.
+if [ "${ANIMATIONS:-}" = on ]; then
+  for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$s" 1; done
+  echo "Animations: on"
+fi
+# High contrast text and color blindness filter.
 # Color blindness simulation is applied directly to screenshots in scripts/android/screen.py, since SurfaceFlinger's
 # display daltonizer does not affect `adb exec-out screencap`.
 A11Y=""

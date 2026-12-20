@@ -22,7 +22,8 @@ number without it.
 ## Your goal, as your persona
 Use about 60 actions instead of 30, then write the report.
 1. Reach the login by going through the onboarding with Next, not Skip: Skip can open an
-   empty login page, a known problem. Try the login empty, then with the test phone. On the
+   empty login page, a known problem. If the login page is empty, wait 10 s, then close and
+   open the app once; if it is still empty, report it and stop. Try the login empty, then with the test phone. On the
    code screen, enter one wrong code and read the message. Only once: more could lock
    the account.
 2. Enter the test code to log in. Check what changes on the main screen and the account.
