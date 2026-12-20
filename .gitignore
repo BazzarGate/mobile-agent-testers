@@ -11,3 +11,4 @@ __pycache__/
 
 # Visual Studio cache: local paths, never publish
 .vs/
+briefs/*.private.txt

@@ -307,6 +307,15 @@ jobs:
           GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
         run: bash scripts/bug_report.sh
 
+      # Login of a test account, for the brief that uses one. It stays in a secret: this repo is public.
+      # The file is written on this runner only, outside results/, so it never joins the artifacts.
+      - name: Test account (briefs/shop-account.md)
+        if: inputs.brief == 'briefs/shop-account.md'
+        env: { TEST_ACCOUNT: "${{ secrets.TEST_ACCOUNT }}" }
+        run: |
+          [ -n "$TEST_ACCOUNT" ] || { echo "::error::this brief needs the TEST_ACCOUNT secret"; exit 1; }
+          (umask 077 && printf '%s\n' "$TEST_ACCOUNT" > briefs/test-account.private.txt)
+
       # Optional: Explore-Compile-Replay compiles the path of the agent to a Maestro flow,
       # replayed once the agent is done (scripts/ecr_replay.py), or replays the traces kept
       # in a folder several times (replay_traces, scripts/replay_set.py). Both are pinned.
